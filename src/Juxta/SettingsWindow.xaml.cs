@@ -24,6 +24,7 @@ internal sealed partial class SettingsWindow : Window
     private readonly ThemeSettings _theme;
     /// <summary>The controls are being set to the current style, not changed by the user.</summary>
     private bool _showing;
+    private bool _closed;
 
     public SettingsWindow()
     {
@@ -35,21 +36,31 @@ internal sealed partial class SettingsWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Juxta.ico"));
         if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.IsMaximizable = presenter.IsMinimizable = false;
         _theme = ThemeSettings.CreateForWindowId(AppWindow.Id);
-        _theme.Changed += (_, _) => Preview.Invalidate();
-        Root.ActualThemeChanged += (_, _) => Preview.Invalidate();
+        _theme.Changed += (_, _) => Redraw();
+        Root.ActualThemeChanged += (_, _) => Redraw();
         Root.Loaded += (_, _) =>
         {
             double scale = Root.XamlRoot.RasterizationScale;
-            AppWindow.Resize(new((int)(680 * scale), (int)(640 * scale)));
+            // What doesn't fit on a small screen can be scrolled to.
+            var screen = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+            int width = Math.Min((int)(680 * scale), screen.Width), height = Math.Min((int)(640 * scale), screen.Height);
+            AppWindow.MoveAndResize(new(Math.Clamp(AppWindow.Position.X, screen.X, screen.X + screen.Width - width),
+                Math.Clamp(AppWindow.Position.Y, screen.Y, screen.Y + screen.Height - height), width, height));
             ShowStyle();
         };
         Preferences.TextStyleChanged += ShowStyle;
         Closed += (_, _) =>
         {
+            _closed = true;
             Preferences.TextStyleChanged -= ShowStyle;
             Preview.RemoveFromVisualTree();
         };
         ShowStyle();
+    }
+
+    private void Redraw()
+    {
+        if (!_closed) Preview.Invalidate();
     }
 
     private void ShowStyle()

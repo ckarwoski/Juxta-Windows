@@ -105,6 +105,7 @@ internal sealed partial class CompareWindow
         UpdateStatus();
         static (TextDocument?, string?) Read(string path)
         {
+            if (Directory.Exists(path)) return (null, $"“{Path.GetFileName(path)}” is a folder.");
             try { return (TextDocument.Load(path), null); }
             catch (Exception error) when (IsFileError(error)) { return (null, error.Message); }
         }
@@ -147,19 +148,21 @@ internal sealed partial class CompareWindow
     public void OpenHere(IReadOnlyList<string> paths, Side side)
     {
         // A saved comparison opens in its own window, never on one side of this one.
-        var saved = paths.Where(IsSavedComparison).ToList();
-        if (saved.Count > 0) App.Current.OpenFiles(saved);
+        // The files go first, so that it doesn't take this window as an empty one.
         var files = paths.Where(path => !IsSavedComparison(path)).ToList();
         if (files.Count >= 2) Load(files[0], files[1]);
         else if (files.Count == 1) LoadInto(files[0], side);
+        var saved = paths.Where(IsSavedComparison).ToList();
+        if (saved.Count > 0) App.Current.OpenFiles(saved);
     }
 
     public void LoadInto(string path, Side side) => Load(side == Side.Left ? path : null, side == Side.Right ? path : null);
 
     /// <summary>
-    /// Opens a .juxta file in this window, which is new. If it can't be read, a message says why and the window closes.
+    /// Opens a .juxta file in this window, which is empty. If it can't be read, a message says why, and a window made
+    /// for it closes.
     /// </summary>
-    public async void OpenSaved(string path)
+    public async void OpenSaved(string path, bool isNew)
     {
         int token = _savedLoad = ++_lastLoad;
         _loads.Left = _loads.Right = token;
@@ -179,6 +182,9 @@ internal sealed partial class CompareWindow
         catch (Exception error) when (IsFileError(error))
         {
             failure = error.Message;
+            // Not when a whole drive is missing, since that one may come back.
+            if (error is FileNotFoundException or DirectoryNotFoundException && Directory.Exists(Path.GetPathRoot(path)))
+                Preferences.ForgetRecent(path);
         }
         // Half a saved comparison is never shown: replacing a side while it loads drops it for both.
         if (_closed || _loads.Left != token || _loads.Right != token) return;
@@ -199,7 +205,8 @@ internal sealed partial class CompareWindow
         UpdateStatus();
         if (failure is null) return;
         await ShowMessage($"“{Path.GetFileName(path)}” couldn't be opened", failure);
-        if (!_closed) Close();
+        // Something else may have been opened here while the message was up.
+        if (isNew && !_closed && FreeSides.Length == 2) Close();
     }
 
     private void Remember(SavedComparison saved)
@@ -210,13 +217,15 @@ internal sealed partial class CompareWindow
     }
 
     /// <summary>
-    /// A side loaded or pasted over leaves the saved comparison behind. Its sides are kept, since the other side may
-    /// still be one of them.
+    /// A side loaded or pasted over leaves the saved comparison behind. The other side is kept, since it may still be
+    /// what's shown there.
     /// </summary>
     private void SideReplaced(Side side)
     {
         _edited[side] = _opened[side] = _unsaved[side] = false;
         _savedPaths[side] = null;
+        // Or the same text pasted again later would count as this one, edits after saving included.
+        _snapshot[side] = null;
         _saved = null;
         _savedPath = null;
     }
@@ -260,7 +269,6 @@ internal sealed partial class CompareWindow
     /// <summary>Loads on their way are dropped: they would land on the side they were opened for.</summary>
     private void SwapSides()
     {
-        var anchor = TopLine();
         _loads = default;
         _edited.Swap();
         _opened.Swap();
@@ -268,7 +276,8 @@ internal sealed partial class CompareWindow
         _snapshot.Swap();
         _savedPaths.Swap();
         Presentation.Swap();
-        DocumentsChanged(anchor);
+        // The mirrored result has the same rows, so the top one is still the place to go back to.
+        DocumentsChanged(TopLine());
     }
 
     // Comparing
@@ -457,7 +466,7 @@ internal sealed partial class CompareWindow
     /// <summary>False when it's cancelled or fails, which a message has then said.</summary>
     private async Task<bool> SaveComparison()
     {
-        if (Presentation.Left is not { } left || Presentation.Right is not { } right) return false;
+        if (_dialogOpen || Presentation.Left is not { } left || Presentation.Right is not { } right) return false;
         TextBox leftName = Field("Left name", left.Name), rightName = Field("Right name", right.Name), note = Field("Note", _saved?.Note ?? "");
         note.PlaceholderText = "A ticket number or purpose";
         var dialog = new ContentDialog
@@ -568,7 +577,12 @@ internal sealed partial class CompareWindow
 
     private async Task ExportHtml()
     {
-        if (Presentation.Left is not { } left || Presentation.Right is not { } right) return;
+        if (_dialogOpen || Presentation.Left is not { } left || Presentation.Right is not { } right) return;
+        // What is exported is what was on screen when Export was chosen.
+        var report = new HtmlReport(left, right, Presentation.Result, Presentation.Options);
+        if (_saved is { } saved) report.Describe(saved);
+        report.Notices = EditedNotice is { } notice ? [notice] : [];
+        var (note, leftPath, rightPath) = (_saved?.Note ?? "", left.Path ?? _savedPaths.Left, right.Path ?? _savedPaths.Right);
         var (allLines, lines, includesPaths) = Preferences.Export;
         var changes = new RadioButton { Content = "Changes, with some lines around them", IsChecked = !allLines, GroupName = "Extent" };
         var all = new RadioButton { Content = "All lines", IsChecked = allLines, GroupName = "Extent" };
@@ -591,17 +605,14 @@ internal sealed partial class CompareWindow
         if (await Show(dialog) != ContentDialogResult.Primary) return;
         int around = double.IsNaN(context.Value) ? 3 : (int)context.Value;
         Preferences.Export = (allLines, lines, includesPaths) = (all.IsChecked == true, around, paths.IsChecked == true);
-        // What is exported is what was on screen when Export was chosen.
-        var report = new HtmlReport(left, right, Presentation.Result, Presentation.Options) { Context = allLines ? null : lines };
-        if (_saved is { } saved) report.Describe(saved);
-        report.Notices = EditedNotice is { } notice ? [notice] : [];
+        report.Context = allLines ? null : lines;
         // Paths are left out unless asked for, since the page is meant to be shared.
         if (includesPaths)
         {
-            report.LeftPath = (left.Path ?? _savedPaths.Left) is { } leftPath ? HtmlReport.DisplayPath(leftPath) : null;
-            report.RightPath = (right.Path ?? _savedPaths.Right) is { } rightPath ? HtmlReport.DisplayPath(rightPath) : null;
+            report.LeftPath = leftPath is null ? null : HtmlReport.DisplayPath(leftPath);
+            report.RightPath = rightPath is null ? null : HtmlReport.DisplayPath(rightPath);
         }
-        if (await PickSavePath(FileNames.Suggest(_saved?.Note ?? "", left.Name, right.Name), "Web page", ".html") is not { } path) return;
+        if (await PickSavePath(FileNames.Suggest(note, left.Name, right.Name), "Web page", ".html") is not { } path) return;
         try
         {
             await Task.Run(() => AtomicFile.WriteAllBytes(path, Encoding.UTF8.GetBytes(report.Render())));
@@ -621,6 +632,8 @@ internal sealed partial class CompareWindow
     {
         if (HasUnsavedPaste)
         {
+            // Also out of the taskbar, or the question couldn't be seen.
+            Native.BringToFront(WinRT.Interop.WindowNative.GetWindowHandle(this));
             Activate();
             // Something else is already being asked here.
             if (_dialogOpen)
@@ -652,7 +665,11 @@ internal sealed partial class CompareWindow
                 default: return false;
             }
         }
-        if (!_closed) Close();
+        if (!_closed)
+        {
+            RememberPlacement();
+            Close();
+        }
         return true;
     }
 
@@ -668,6 +685,8 @@ internal sealed partial class CompareWindow
         {
             if (_closed) return ContentDialogResult.None;
             _dialogOpen = true;
+            // Shortcuts already stop at a dialog, but Alt+F would still open the menu behind it.
+            Menu.IsEnabled = false;
             await WhenLoaded();
             dialog.XamlRoot = Root.XamlRoot;
             dialog.RequestedTheme = Root.ActualTheme;
@@ -676,6 +695,7 @@ internal sealed partial class CompareWindow
         finally
         {
             _dialogOpen = false;
+            if (!_closed) Menu.IsEnabled = true;
             _dialogs.Release();
         }
     }

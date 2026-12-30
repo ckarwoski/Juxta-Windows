@@ -3,12 +3,18 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- packages.lock.json has every package with its hash, so builds don't pick up others unnoticed. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The release date in UTC (https://date-ver.com): 2027.01.05, or 2027.01.05.1 for a second release that day. -->
     <JuxtaVersion>2026.12.30</JuxtaVersion>
     <InformationalVersion>$(JuxtaVersion)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- .NET's and Windows' version numbers don't take leading zeros. -->
-    <Version>$([System.Text.RegularExpressions.Regex]::Replace($(JuxtaVersion), '\.0', '.'))</Version>
+    <Version>$([System.Text.RegularExpressions.Regex]::Replace($(JuxtaVersion), '\.0(?=\d)', '.'))</Version>
+    <!-- Shown under Details in the properties of each program. -->
+    <Product>Juxta</Product>
+    <Company>Chris Karwoski</Company>
+    <Copyright>Copyright © 2026 Chris Karwoski. MIT License.</Copyright>
   </PropertyGroup>
 </Project>

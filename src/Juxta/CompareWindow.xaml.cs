@@ -29,7 +29,6 @@ internal sealed partial class CompareWindow : Window
 
     private readonly ThemeSettings _theme;
     private readonly UISettings _system = new();
-    private readonly object _shutdownHook;
     private double _scale = 1;
     private bool _closed;
 
@@ -91,7 +90,7 @@ internal sealed partial class CompareWindow : Window
             _ = ConfirmClose();
         };
         Closed += (_, _) => Shut();
-        _shutdownHook = Native.BlockShutdown(WinRT.Interop.WindowNative.GetWindowHandle(this),
+        Native.BlockShutdown(WinRT.Interop.WindowNative.GetWindowHandle(this),
             () => HasUnsavedPaste ? "A comparison has pasted text that isn't saved." : null);
         FillRecent();
         DocumentsChanged();
@@ -104,7 +103,6 @@ internal sealed partial class CompareWindow : Window
         StopWork();
         Preferences.TextStyleChanged -= TextStyleChanged;
         _system.ColorValuesChanged -= AccentChanged;
-        GC.KeepAlive(_shutdownHook);
     }
 
     // Colors and text
@@ -548,11 +546,7 @@ internal sealed partial class CompareWindow : Window
     private void PasteLeft(object sender, RoutedEventArgs e) => _ = PasteInto(Side.Left);
     private void PasteRight(object sender, RoutedEventArgs e) => _ = PasteInto(Side.Right);
 
-    private void CloseWindow(object sender, RoutedEventArgs e)
-    {
-        RememberPlacement();
-        if (HasUnsavedPaste) _ = ConfirmClose(); else Close();
-    }
+    private void CloseWindow(object sender, RoutedEventArgs e) => _ = ConfirmClose();
 
     /// <summary>The pane with keyboard focus. A menu takes focus while it's open, so the last one counts.</summary>
     private DiffPane? FocusedPane => (Root.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) : null) as DiffPane;
@@ -613,9 +607,15 @@ internal sealed partial class CompareWindow : Window
         if (AppWindow.Presenter is not OverlappedPresenter { State: not OverlappedPresenterState.Minimized } presenter) return;
         bool maximized = presenter.State == OverlappedPresenterState.Maximized;
         var (position, size) = (AppWindow.Position, AppWindow.Size);
-        // A maximized window keeps the size it would go back to.
-        Preferences.Placement = maximized && Preferences.Placement is { } previous ? previous with { Maximized = true }
-            : new(position.X, position.Y, size.Width, size.Height, maximized);
+        // For a maximized window, where it would go back to, which is on the same screen.
+        if (maximized && Native.RestoredBounds(WinRT.Interop.WindowNative.GetWindowHandle(this)) is { } restored)
+        {
+            // Windows measures these from the corner of the work area, beside a taskbar at the top or left.
+            var screen = DisplayArea.GetFromRect(restored, DisplayAreaFallback.Nearest);
+            position = new(restored.X + screen.WorkArea.X - screen.OuterBounds.X, restored.Y + screen.WorkArea.Y - screen.OuterBounds.Y);
+            size = new(restored.Width, restored.Height);
+        }
+        Preferences.Placement = new(position.X, position.Y, size.Width, size.Height, maximized);
     }
 
     // Dropping files
@@ -638,7 +638,10 @@ internal sealed partial class CompareWindow : Window
             var deferral = e.GetDeferral();
             try
             {
-                OpenHere(await App.FilePaths(e.DataView), side);
+                var files = await App.FilePaths(e.DataView);
+                if (_closed) return;
+                if (files.Count > 0) OpenHere(files, side);
+                else _ = ShowMessage("That can't be opened from there", "Copy the file to a folder on this PC first, then drop it here.");
             }
             finally
             {

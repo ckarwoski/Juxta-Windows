@@ -25,8 +25,7 @@ try
 }
 catch (Failure failure)
 {
-    Write(Console.OpenStandardError(), Console.IsErrorRedirected ? null : Console.Error,
-        "juxta-diff: " + failure.Message.ReplaceLineEndings("\n") + "\n");
+    Write(error: true, "juxta-diff: " + failure.Message.ReplaceLineEndings("\n") + "\n");
     return 2;
 }
 
@@ -176,7 +175,8 @@ static (TextDocument, byte[]) Load(string path) => Try(path, () =>
     {
         using var input = new MemoryStream();
         Console.OpenStandardInput().CopyTo(input);
-        return (TextDocument.FromFile(input.ToArray(), "-"), input.ToArray());
+        var bytes = input.ToArray();
+        return (TextDocument.FromFile(bytes, "-"), bytes);
     }
     var full = Path.GetFullPath(path);
     var data = File.ReadAllBytes(full);
@@ -293,14 +293,22 @@ static string FormatJson(DiffResult result, TextDocument left, TextDocument righ
     return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
 }
 
-static void Print(string text) =>
-    Write(Console.OpenStandardOutput(), Console.IsOutputRedirected ? null : Console.Out, text);
+static void Print(string text) => Write(error: false, text);
 
 /// UTF-8 to files and pipes, whatever the console's code page; through the console when there is one.
-static void Write(Stream stream, TextWriter? console, string text)
+static void Write(bool error, string text)
 {
-    if (console is not null) console.Write(text);
-    else stream.Write(Encoding.UTF8.GetBytes(text));
+    if (error ? Console.IsErrorRedirected : Console.IsOutputRedirected)
+    {
+        using var stream = error ? Console.OpenStandardError() : Console.OpenStandardOutput();
+        stream.Write(Encoding.UTF8.GetBytes(text));
+        return;
+    }
+    // The usual code pages have no curly quotes, for one. It's the console's own setting, so it's put back.
+    var before = Console.OutputEncoding;
+    Console.OutputEncoding = Encoding.UTF8;
+    try { (error ? Console.Error : Console.Out).Write(text); }
+    finally { Console.OutputEncoding = before; }
 }
 
 enum Mode { Stats, Json, Rows, Html }

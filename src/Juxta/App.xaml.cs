@@ -28,17 +28,27 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _queue = DispatcherQueue.GetForCurrentThread();
-        SingleInstance.Listen(files => _queue.TryEnqueue(() => Arrived(files)));
+        SingleInstance.Listen(files =>
+        {
+            var opened = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!_queue.TryEnqueue(() => opened.SetResult(Arrived(files)))) opened.SetResult(false);
+            return opened.Task;
+        });
         OpenFiles(_files);
         if (_windows.Count == 0) NewWindow();
     }
 
-    /// <summary>Juxta was started again: its files open here, and with none a new window does.</summary>
-    private void Arrived(string[] files)
+    /// <summary>
+    /// Juxta was started again: its files open here, and with none a new window does. False when this one is already
+    /// on its way out.
+    /// </summary>
+    private bool Arrived(string[] files)
     {
+        if (_windows.Count == 0) return false;
         if (files.Length == 0) NewWindow();
         else OpenFiles(files);
-        if (_front is { } front) Native.SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(front));
+        if (_front is { } front) Native.BringToFront(WinRT.Interop.WindowNative.GetWindowHandle(front));
+        return true;
     }
 
     internal CompareWindow NewWindow()
@@ -104,7 +114,10 @@ public partial class App : Application
     {
         // A saved comparison always gets its own window, never one side of another. An untouched one will do.
         foreach (var path in paths.Where(CompareWindow.IsSavedComparison))
-            (_front is { FreeSides.Length: 2 } empty ? empty : NewWindow()).OpenSaved(path);
+        {
+            if (_front is { FreeSides.Length: 2 } empty) empty.OpenSaved(path, isNew: false);
+            else NewWindow().OpenSaved(path, isNew: true);
+        }
         var files = new Queue<string>(paths.Where(path => !CompareWindow.IsSavedComparison(path)));
         // A side still loading isn't free, or a second open in quick succession would replace the first.
         if (_front is { } front)
@@ -136,15 +149,27 @@ public partial class App : Application
             if (data.Contains(StandardDataFormats.StorageItems) && await FilePaths(data) is { Count: > 0 } files) return (files, null);
             return ([], data.Contains(StandardDataFormats.Text) ? await data.GetTextAsync() : null);
         }
-        catch (Exception error) when (error is COMException or UnauthorizedAccessException)
+        catch (Exception error) when (error is COMException or UnauthorizedAccessException or IOException)
         {
             return ([], null); // another program has the clipboard open
         }
     }
 
-    /// <summary>Dropped or copied files. Folders are left out.</summary>
-    internal static async Task<List<string>> FilePaths(DataPackageView data) =>
-        [.. (await data.GetStorageItemsAsync()).OfType<StorageFile>().Select(file => file.Path).Where(path => path.Length > 0)];
+    /// <summary>
+    /// Dropped or copied files. Folders are left out, and so are files that aren't on a disk, such as ones in a ZIP
+    /// folder, an email or a phone.
+    /// </summary>
+    internal static async Task<List<string>> FilePaths(DataPackageView data)
+    {
+        try
+        {
+            return [.. (await data.GetStorageItemsAsync()).OfType<StorageFile>().Select(file => file.Path).Where(path => path.Length > 0)];
+        }
+        catch (Exception error) when (error is COMException or UnauthorizedAccessException or IOException or ArgumentException)
+        {
+            return [];
+        }
+    }
 
     internal void ShowSettings()
     {

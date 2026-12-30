@@ -202,6 +202,7 @@ internal sealed class Presentation(DispatcherQueue queue)
     {
         Version++;
         Style = style;
+        CanvasTextFormat?[] replaced = [TextFormat, GutterFormat, BadgeFormat];
         var device = CanvasDevice.GetSharedDevice();
         var format = style.Format(style.EffectiveSize);
         double ascent, descent;
@@ -232,7 +233,9 @@ internal sealed class Presentation(DispatcherQueue queue)
         BadgeFormat = style.Format(style.EffectiveSize * 0.65);
         BadgeFormat.HorizontalAlignment = CanvasHorizontalAlignment.Center;
         BadgeFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
+        foreach (var old in replaced) old?.Dispose();
 
+        Typography?.Dispose();
         Typography = null;
         if (style.Ligatures) return;
         // Coding fonts draw -> and != as ligatures or contextual alternates.

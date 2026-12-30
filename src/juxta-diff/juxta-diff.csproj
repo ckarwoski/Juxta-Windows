@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Published as one trimmed file with .NET inside. Here rather than in the script, so the lock file covers it. -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <AssemblyTitle>Juxta command-line diff</AssemblyTitle>
     <RootNamespace>Juxta.Cli</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

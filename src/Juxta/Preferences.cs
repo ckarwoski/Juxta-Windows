@@ -35,7 +35,14 @@ internal static class Preferences
     {
         try
         {
-            return JsonSerializer.Deserialize<Stored>(File.ReadAllText(FilePath)) ?? new();
+            var stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(FilePath)) ?? new();
+            // Edited by hand, it can say null or anything else.
+            stored.Options ??= new();
+            stored.TextStyle = (stored.TextStyle ?? new()).Valid;
+            stored.ExportContext = Math.Clamp(stored.ExportContext, 0, 999);
+            (stored.Recent ??= []).RemoveAll(string.IsNullOrEmpty);
+            if (stored.Placement is { Width: <= 0 } or { Height: <= 0 }) stored.Placement = null;
+            return stored;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -48,7 +55,8 @@ internal static class Preferences
         try
         {
             Directory.CreateDirectory(Folder);
-            AtomicFile.WriteAllBytes(FilePath, JsonSerializer.SerializeToUtf8Bytes(Values, Json));
+            // Each zoom step saves, so this doesn't wait for the disk.
+            AtomicFile.WriteAllBytes(FilePath, JsonSerializer.SerializeToUtf8Bytes(Values, Json), flushToDisk: false);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -96,6 +104,11 @@ internal static class Preferences
         if (Values.Recent.Count > RecentLimit) Values.Recent.RemoveRange(RecentLimit, Values.Recent.Count - RecentLimit);
         Save();
         if (TestFolder is null) Native.AddToRecentDocuments(path);
+    }
+
+    public static void ForgetRecent(string path)
+    {
+        if (Values.Recent.RemoveAll(other => string.Equals(other, path, StringComparison.OrdinalIgnoreCase)) > 0) Save();
     }
 
     public static void ClearRecent()

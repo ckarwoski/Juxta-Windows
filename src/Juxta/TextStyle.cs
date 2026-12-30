@@ -24,6 +24,14 @@ internal sealed record TextStyle
     /// <summary>Off by default: a diff should show exactly which characters are in the file.</summary>
     public bool Ligatures { get; init; }
 
+    /// <summary>With numbers DirectWrite would refuse brought into range, for settings edited by hand.</summary>
+    [JsonIgnore]
+    public TextStyle Valid => this with
+    {
+        Weight = Math.Clamp(Weight, 1, 999), Size = Clamp(Size),
+        LineSpacing = Enum.IsDefined(LineSpacing) ? LineSpacing : LineSpacing.Normal,
+    };
+
     public static double Clamp(double size) => Math.Clamp(size, MinSize, MaxSize);
 
     [JsonIgnore] public double EffectiveSize => Clamp(Size + Zoom);

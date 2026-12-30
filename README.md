@@ -4,18 +4,30 @@ Compares two texts side by side, made for router configs and `show` output. This
 [Juxta for macOS](https://github.com/ckarwoski/Juxta), rewritten in C#: a WinUI 3 app with text drawn by DirectWrite.
 The two share no code, but they compare the same way and use the same `.juxta` file format.
 
+## Install
+
+Download the ZIP from the releases page, extract it, and run `Juxta.exe` in the folder. Nothing else is needed. To also
+add it to the Start menu, open `.juxta` files with it, and use `juxta` and `juxta-diff` in a terminal, run this in the
+folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1              # again from a newer copy to update
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
+It copies Juxta to `%LOCALAPPDATA%\Programs\Juxta` and changes nothing for other users of the PC.
+
 ## Build
 
 Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1            # build\Juxta, runs from anywhere
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Install   # also installs it for you
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Uninstall
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1            # build\Juxta
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Install   # and installs it
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip       # and makes the ZIP for a release
 ```
 
-`-Install` copies the app to `%LOCALAPPDATA%\Programs\Juxta`, adds it to the Start menu, opens `.juxta` files with it,
-and puts `juxta` and `juxta-diff` on your PATH. It changes nothing for other users. `-Arch arm64` builds for Arm PCs.
+`-Arch arm64` builds for Arm PCs.
 
 ## "Windows protected your PC"
 
@@ -53,6 +65,11 @@ own version numbers.
 git config --global difftool.juxta.cmd 'juxta -c "$LOCAL" "$REMOTE"'
 git difftool -t juxta
 ```
+
+`-c` copies both files first, because git deletes its own as soon as the command returns. The copies stay in
+`juxta-…` folders in your temporary folder (`%TEMP%`), which only you can open, so that Juxta can reload and save them.
+Running `juxta` deletes the ones older than 7 days. If the files hold secrets, you can delete the folders sooner, once
+you've closed the comparison.
 
 ## Code
 

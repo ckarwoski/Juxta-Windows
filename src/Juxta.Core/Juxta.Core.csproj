@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- For the lock file: publishing the programs restores this for each of them. -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="report.css" LogicalName="report.css" />
     <InternalsVisibleTo Include="Juxta.Core.Tests" />
