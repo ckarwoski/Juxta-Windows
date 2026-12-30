@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The `juxta` command. It lives in bin\ beside juxta-diff.exe, since Juxta.exe has the same name to Windows. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>juxta</AssemblyName>
+    <RootNamespace>Juxta.Launcher</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+</Project>

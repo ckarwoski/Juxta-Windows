@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Juxta.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    Title="Juxta settings">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+    <Grid x:Name="Root">
+        <Grid.Resources>
+            <Style x:Key="Card" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="16,12" />
+                <Setter Property="MinHeight" Value="64" />
+                <Setter Property="ColumnSpacing" Value="16" />
+            </Style>
+            <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TitleBar x:Name="AppTitleBar" Title="Juxta settings">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/Juxta.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="24,8,24,24" Spacing="4">
+                <TextBlock Text="Text" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+                <Grid Style="{StaticResource Card}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Font" />
+                        <TextBlock Text="Monospaced fonts installed on this PC" Style="{StaticResource Note}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ComboBox x:Name="Family" Width="200" AutomationProperties.Name="Font" SelectionChanged="FamilyChosen" />
+                        <ComboBox x:Name="Face" Width="150" AutomationProperties.Name="Typeface" SelectionChanged="FaceChosen" />
+                    </StackPanel>
+                </Grid>
+                <Grid Style="{StaticResource Card}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Size" />
+                        <TextBlock Text="In points. Ctrl+Plus and Ctrl+Minus zoom from here" Style="{StaticResource Note}" />
+                    </StackPanel>
+                    <NumberBox x:Name="Size" Grid.Column="1" Width="150" Minimum="6" Maximum="36" SmallChange="1" SpinButtonPlacementMode="Inline"
+                               AutomationProperties.Name="Font size, in points" ValueChanged="SizeChosen" VerticalAlignment="Center" />
+                </Grid>
+                <Grid Style="{StaticResource Card}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="Line spacing" VerticalAlignment="Center" />
+                    <ComboBox x:Name="Spacing" Grid.Column="1" Width="150" AutomationProperties.Name="Line spacing" SelectionChanged="SpacingChosen" VerticalAlignment="Center">
+                        <ComboBoxItem Content="Compact" />
+                        <ComboBoxItem Content="Normal" />
+                        <ComboBoxItem Content="Relaxed" />
+                    </ComboBox>
+                </Grid>
+                <Grid Style="{StaticResource Card}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Ligatures" />
+                        <TextBlock Text="Shows pairs like -&gt; and != as single symbols, in fonts that have them" Style="{StaticResource Note}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="Ligatures" Grid.Column="1" MinWidth="0" AutomationProperties.Name="Ligatures" Toggled="LigaturesToggled" />
+                </Grid>
+                <TextBlock Text="Preview" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,16,0,4" />
+                <Border CornerRadius="4" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <canvas:CanvasControl x:Name="Preview" Height="160" Draw="DrawPreview" UseSharedDevice="True" AutomationProperties.Name="Preview of the font" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

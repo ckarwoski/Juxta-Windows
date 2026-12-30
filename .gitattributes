@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ico binary
+*.png binary
+# Fixture bytes (line endings, BOMs, encodings) are the point; never normalize them.
+Fixtures/** -text

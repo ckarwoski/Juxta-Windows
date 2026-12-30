@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Juxta/Juxta.csproj" />
+    <Project Path="src/juxta-diff/juxta-diff.csproj" />
+    <Project Path="src/juxta-launcher/juxta-launcher.csproj" />
+    <Project Path="src/Juxta.Core/Juxta.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Juxta.Core.Tests/Juxta.Core.Tests.csproj" />
+  </Folder>
+</Solution>

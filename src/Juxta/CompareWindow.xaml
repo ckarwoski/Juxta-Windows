@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Juxta.CompareWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Juxta"
+    Title="Juxta">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.Resources>
+            <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+                <!-- A click leaves the keyboard with the pane, so n and p go on working. -->
+                <Setter Property="AllowFocusOnInteraction" Value="False" />
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TitleBar x:Name="AppTitleBar" Title="Juxta">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/Juxta.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <Grid Grid.Row="1" Padding="4,0,8,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <MenuBar x:Name="Menu" VerticalAlignment="Center">
+                <MenuBarItem Title="File" AccessKey="F">
+                    <MenuFlyoutItem Text="New comparison" Click="NewComparison">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8A5;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="N" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="New comparison from clipboard" Click="NewFromClipboard">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="N" Modifiers="Control,Shift" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Open…" Click="Open">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="O" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSubItem x:Name="RecentMenu" Text="Open recent" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Open left file…" Click="OpenLeft">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="Number1" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Open right file…" Click="OpenRight">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="Number2" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="ReloadItem" Text="Reload" Click="Reload">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="F5" />
+                            <KeyboardAccelerator Key="R" Modifiers="Control" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="SaveItem" Text="Save comparison…" Click="Save">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="S" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="ExportItem" Text="Export as HTML…" Click="Export">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="E" Modifiers="Control,Shift" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Settings" Click="OpenSettings">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator x:Name="SettingsKey" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Close window" Click="CloseWindow">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="W" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Exit" Click="Exit" />
+                </MenuBarItem>
+                <MenuBarItem Title="Edit" AccessKey="E">
+                    <MenuFlyoutItem x:Name="CopyItem" Text="Copy" Click="Copy">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="C" Modifiers="Control" />
+                            <KeyboardAccelerator Key="Insert" Modifiers="Control" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Paste" Click="Paste">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="V" Modifiers="Control" />
+                            <KeyboardAccelerator Key="Insert" Modifiers="Shift" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Paste on the left" Click="PasteLeft">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="Number1" Modifiers="Control,Shift" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Paste on the right" Click="PasteRight">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="Number2" Modifiers="Control,Shift" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="SelectAllItem" Text="Select all" Click="SelectAll">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="A" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                </MenuBarItem>
+                <MenuBarItem Title="View" AccessKey="V">
+                    <MenuFlyoutItem x:Name="NextItem" Text="Next change" Click="NextChange">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74B;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Down" Modifiers="Menu" />
+                            <KeyboardAccelerator Key="F8" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="PreviousItem" Text="Previous change" Click="PreviousChange">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74A;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Up" Modifiers="Menu" />
+                            <KeyboardAccelerator Key="F8" Modifiers="Shift" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <ToggleMenuFlyoutItem x:Name="WhitespaceItem" Text="Ignore whitespace" Click="ToggleWhitespace" />
+                    <ToggleMenuFlyoutItem x:Name="CaseItem" Text="Ignore case" Click="ToggleCase" />
+                    <ToggleMenuFlyoutItem x:Name="TimersItem" Text="Ignore timers" Click="ToggleTimers" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="SwapItem" Text="Swap sides" Click="Swap">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AB;" /></MenuFlyoutItem.Icon>
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="X" Modifiers="Control,Shift" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="ZoomInItem" Text="Zoom in" Click="ZoomIn" KeyboardAcceleratorTextOverride="Ctrl++">
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Add" Modifiers="Control" />
+                            <KeyboardAccelerator x:Name="PlusKey" Modifiers="Control" />
+                            <KeyboardAccelerator x:Name="ShiftPlusKey" Modifiers="Control,Shift" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="ZoomOutItem" Text="Zoom out" Click="ZoomOut" KeyboardAcceleratorTextOverride="Ctrl+-">
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Subtract" Modifiers="Control" />
+                            <KeyboardAccelerator x:Name="MinusKey" Modifiers="Control" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="ZoomResetItem" Text="Reset zoom" Click="ZoomReset">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="Number0" Modifiers="Control" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Full screen" Click="FullScreen">
+                        <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Key="F11" /></MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
+                </MenuBarItem>
+            </MenuBar>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                <Button x:Name="PreviousButton" Style="{StaticResource ToolButton}" Click="PreviousChange"
+                        AutomationProperties.Name="Previous change" ToolTipService.ToolTip="Previous change (Alt+Up)">
+                    <FontIcon Glyph="&#xE74A;" FontSize="16" />
+                </Button>
+                <Button x:Name="NextButton" Style="{StaticResource ToolButton}" Click="NextChange"
+                        AutomationProperties.Name="Next change" ToolTipService.ToolTip="Next change (Alt+Down)">
+                    <FontIcon Glyph="&#xE74B;" FontSize="16" />
+                </Button>
+                <AppBarSeparator Height="32" />
+                <DropDownButton x:Name="OptionsButton" AllowFocusOnInteraction="False" Background="Transparent" BorderThickness="0" Height="32" Padding="8,0"
+                                AutomationProperties.Name="Comparison options" ToolTipService.ToolTip="Comparison options">
+                    <FontIcon Glyph="&#xE71C;" FontSize="16" />
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <ToggleMenuFlyoutItem x:Name="WhitespaceOption" Text="Ignore whitespace" Click="ToggleWhitespace" />
+                            <ToggleMenuFlyoutItem x:Name="CaseOption" Text="Ignore case" Click="ToggleCase" />
+                            <ToggleMenuFlyoutItem x:Name="TimersOption" Text="Ignore timers" Click="ToggleTimers" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+                <Button x:Name="SwapButton" Style="{StaticResource ToolButton}" Click="Swap"
+                        AutomationProperties.Name="Swap sides" ToolTipService.ToolTip="Swap sides (Ctrl+Shift+X)">
+                    <FontIcon Glyph="&#xE8AB;" FontSize="16" />
+                </Button>
+                <Button x:Name="ReloadButton" Style="{StaticResource ToolButton}" Click="Reload" AutomationProperties.Name="Reload">
+                    <FontIcon Glyph="&#xE72C;" FontSize="16" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="Panes" Grid.Row="2" BorderThickness="0,1,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="18" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.ColumnSpan="4" Background="{ThemeResource LayerFillColorDefaultBrush}" />
+            <Border Grid.ColumnSpan="4" Grid.Row="2" Background="{ThemeResource LayerFillColorDefaultBrush}" />
+            <local:PaneHeader x:Name="LeftHeader" />
+            <local:PaneHeader x:Name="RightHeader" Grid.Column="2" />
+            <Border Grid.ColumnSpan="4" Height="1" VerticalAlignment="Bottom" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+            <local:DiffPane x:Name="LeftPane" Grid.Row="1" />
+            <local:DiffPane x:Name="RightPane" Grid.Row="1" Grid.Column="2" />
+            <local:ChangeMap x:Name="Map" Grid.Row="1" Grid.Column="3" />
+            <Border Grid.Column="1" Grid.RowSpan="3" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <ScrollBar x:Name="LeftScroll" Grid.Row="2" Orientation="Horizontal" IndicatorMode="MouseIndicator" Scroll="ScrolledSideways"
+                       AutomationProperties.Name="Scroll sideways" />
+            <ScrollBar x:Name="RightScroll" Grid.Row="2" Grid.Column="2" Orientation="Horizontal" IndicatorMode="MouseIndicator"
+                       Scroll="ScrolledSideways" AutomationProperties.Name="Scroll sideways" />
+
+            <StackPanel x:Name="LeftEmpty" Grid.Row="1" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Padding="20">
+                <FontIcon Glyph="&#xE8A5;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <TextBlock x:Name="LeftEmptyText" TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel x:Name="RightEmpty" Grid.Row="1" Grid.Column="2" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Padding="20">
+                <FontIcon Glyph="&#xE8A5;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <TextBlock x:Name="RightEmptyText" TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Transparent, so files can be dropped anywhere on a side, header included. -->
+            <Border x:Name="LeftDrop" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="6" BorderThickness="3"
+                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Border x:Name="RightDrop" Grid.RowSpan="3" Grid.Column="2" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="6" BorderThickness="3"
+                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" />
+
+            <Border x:Name="Notice" Grid.Row="1" Grid.ColumnSpan="4" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" Padding="14,9"
+                    IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="8" BorderThickness="1"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon x:Name="NoticeIcon" FontSize="16" />
+                    <TextBlock x:Name="NoticeText" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border x:Name="Progress" Grid.Row="1" Grid.ColumnSpan="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="16" Padding="14,8,10,8"
+                    Visibility="Collapsed" CornerRadius="8" BorderThickness="1"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <ProgressRing Width="18" Height="18" />
+                    <TextBlock x:Name="ProgressText" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    <Button Content="Cancel" Click="Cancel" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="3" Padding="12,5" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Status" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="ZoomText" Grid.Column="1" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+    </Grid>
+</Window>

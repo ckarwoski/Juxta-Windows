@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="report.css" LogicalName="report.css" />
+    <InternalsVisibleTo Include="Juxta.Core.Tests" />
+  </ItemGroup>
+</Project>
