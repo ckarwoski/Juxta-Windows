@@ -4,6 +4,8 @@ Compares two texts side by side, made for router configs and `show` output. This
 [Juxta for macOS](https://github.com/ckarwoski/Juxta), rewritten in C#: a WinUI 3 app with text drawn by DirectWrite.
 The two share no code, but they compare the same way and use the same `.juxta` file format.
 
+On Linux, there's [Juxta for Omarchy](https://github.com/ckarwoski/Juxta-Omarchy), which opens the same files too.
+
 ## Install
 
 Download the ZIP from the releases page, extract it, and run `Juxta.exe` in the folder. Nothing else is needed. To also
