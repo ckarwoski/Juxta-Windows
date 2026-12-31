@@ -7,7 +7,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The release date in UTC (https://date-ver.com): 2027.01.05, or 2027.01.05.1 for a second release that day. -->
-    <JuxtaVersion>2026.12.30</JuxtaVersion>
+    <JuxtaVersion>2026.12.31</JuxtaVersion>
     <InformationalVersion>$(JuxtaVersion)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- .NET's and Windows' version numbers don't take leading zeros. -->

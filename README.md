@@ -20,7 +20,7 @@ From the releases page, download one of these:
 
 ```powershell
 $options = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
-(Start-Process .\Juxta-Windows-2026.12.30-x64-setup.exe ($options + '/ALLUSERS') -Wait -PassThru).ExitCode      # install
+(Start-Process .\Juxta-Windows-2026.12.31-x64-setup.exe ($options + '/ALLUSERS') -Wait -PassThru).ExitCode      # install
 (Start-Process "$env:ProgramFiles\Juxta\unins000.exe" $options -Wait -PassThru).ExitCode                       # uninstall
 ```
 
