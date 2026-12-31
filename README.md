@@ -8,28 +8,58 @@ On Linux, there's [Juxta for Omarchy](https://github.com/ckarwoski/Juxta-Omarchy
 
 ## Install
 
-Download the ZIP from the releases page, extract it, and run `Juxta.exe` in the folder. Nothing else is needed. To also
-add it to the Start menu, open `.juxta` files with it, and use `juxta` and `juxta-diff` in a terminal, run this in the
-folder:
+From the releases page, download one of these:
+
+- **The installer** (`…-setup.exe`) adds Juxta to the Start menu, opens `.juxta` files with it, and puts `juxta` and
+  `juxta-diff` on your PATH unless you turn that off. It installs to `%LOCALAPPDATA%\Programs\Juxta`, for you only, and
+  needs no administrator rights. Run a newer one to update. Uninstall it in Windows Settings, under **Apps**; your
+  settings stay in `%LOCALAPPDATA%\Juxta`.
+- **The ZIP** needs no installing: extract it and run `Juxta.exe` in the folder.
+
+### For IT departments
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1              # again from a newer copy to update
-powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+$options = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+(Start-Process .\Juxta-Windows-2026.12.30-x64-setup.exe ($options + '/ALLUSERS') -Wait -PassThru).ExitCode      # install
+(Start-Process "$env:ProgramFiles\Juxta\unins000.exe" $options -Wait -PassThru).ExitCode                       # uninstall
 ```
 
-It copies Juxta to `%LOCALAPPDATA%\Programs\Juxta` and changes nothing for other users of the PC.
+Tools like Intune take the same options after the file name. PowerShell needs `Start-Process -Wait`, because it doesn't wait
+for programs with windows by itself.
+
+- `/ALLUSERS` installs to `C:\Program Files\Juxta` and needs administrator rights. Always use it when deploying as
+  SYSTEM: without it, Juxta is installed for the SYSTEM account only.
+- `/MERGETASKS=!path` leaves PATH alone.
+- If Juxta or one of its commands is running, nothing is closed or changed: setup ends with exit code 7, and
+  uninstalling with 1.
+- Copies that users installed for themselves stay, and theirs open `.juxta` files for them until they uninstall them.
+- In the registry, it writes the `.juxta` and `Juxta.Comparison` keys in `Software\Classes`, PATH, and its entry under
+  **Apps**: in `HKEY_LOCAL_MACHINE` with `/ALLUSERS`, otherwise in `HKEY_CURRENT_USER`.
+
+### Checking a download
+
+Releases made by [the release workflow](.github/workflows/release.yml) are built on GitHub from the tagged source. With
+the [GitHub CLI](https://cli.github.com), this proves that a file came from there:
+
+```powershell
+gh attestation verify <file> --repo ckarwoski/Juxta-Windows
+```
+
+Those releases also have `SHA256SUMS.txt`, and an SBOM for each kind of PC: a list of its files and packages, in SPDX
+format.
 
 ## Build
 
 Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1            # build\Juxta
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Install   # and installs it
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip       # and makes the ZIP for a release
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1              # build\Juxta
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip         # and makes the ZIP
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Installer   # and makes the installer
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Install     # and installs it for you
 ```
 
-`-Arch arm64` builds for Arm PCs.
+The last two also need [Inno Setup 7](https://jrsoftware.org/isdl.php). `-Arch arm64` builds for Arm PCs.
 
 ## "Windows protected your PC"
 
@@ -47,6 +77,11 @@ Juxta for Windows uses [Date Versioning](https://date-ver.com): the version is t
 `2026.12.30`, with `.1`, `.2` and so on added for more releases on the same day. Set `JuxtaVersion` in
 `Directory.Build.props` when releasing. It's under **Details** in the properties of `Juxta.exe`. The macOS app has its
 own version numbers.
+
+To release, push a tag that's the same as `JuxtaVersion`. GitHub tests and builds it, and leaves a draft release to check
+and publish. Running the workflow by hand does all of that except the release. It uses one exact .NET SDK, since
+the lock files depend on it. The SDK also decides which .NET goes in the download, so update it for security fixes: change
+`SDK` in the workflow, build with that SDK, and commit the changed `packages.lock.json` files.
 
 ## Keys
 
@@ -89,4 +124,5 @@ Not in the Windows version: a preview of `.juxta` files in File Explorer, like Q
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Releases also have parts of .NET, the Windows App SDK, WebView2 and Win2D in them, under the
+terms in `THIRD-PARTY-NOTICES.txt`.
